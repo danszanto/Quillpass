@@ -1,0 +1,49 @@
+name: CI
+
+# Runs on every push to main and on pull requests: type-check, run every check script, and make sure the app builds.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Read-only: the workflows build and check; they publish nothing and push nothing (security audit #16).
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Checks (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test   # the checks that need LaTeX skip themselves here; the "latex" job below runs them
+      - run: npm run build
+
+  # The compile and template checks, with a real LaTeX installed. If this job turns out flaky it can be made optional
+  # (continue-on-error) without affecting the checks above.
+  latex:
+    name: Checks with LaTeX
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install LaTeX
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-publishers texlive-fonts-recommended texlive-science
+      - run: npm ci
+      - run: node --no-warnings src/main/compile.check.mjs
+      - run: node --no-warnings src/main/templates.check.mjs

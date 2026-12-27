@@ -1,0 +1,48 @@
+name: Build installers
+
+# Run by hand (Actions tab → Build installers → Run workflow). Builds the installer for Windows, macOS and Linux and
+# attaches them to the run as downloadable artifacts. It does NOT publish a release: that stays `npm run release:win`
+# on your machine (or a later change to this file). The Mac and Linux installers are unsigned.
+on:
+  workflow_dispatch:
+
+# Read-only: the workflows build and check; they publish nothing and push nothing (security audit #16).
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            command: npx electron-builder --win --publish never
+          - os: macos-latest
+            command: npx electron-builder --mac --publish never
+          - os: ubuntu-latest
+            command: npx electron-builder --linux --publish never
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: ${{ matrix.command }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'   # no signing certificate: build unsigned
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.os }}
+          path: |
+            release/*.exe
+            release/*.dmg
+            release/*.AppImage
+            release/*.blockmap
+            release/latest*.yml
+          if-no-files-found: error
+          retention-days: 3   # ~300 MB per run; the default 90 days overflows the 500 MB Actions storage on a private repo

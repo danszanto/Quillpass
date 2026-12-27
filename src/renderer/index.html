@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quillpass</title>
+  <style>
+    /* the Dark theme until the app has applied the saved one (src/renderer/src/theme.ts) */
+    :root { --cb:#0d1525; --cs:#131e30; --cp:#0f1a28; --cr:#1e2f45; --ca:#e8a83a; --ca2:rgba(232,168,58,.13); --ct:#e0e8f0; --cm:#6a7f96; --ce:#0a1220; --pt:#0d1525; --sel:#1a2740; --sel2:#233451; --ct2:#99aabb; --border2:#33425c; --error:#e0555a; --success:#2ec97a; }
+    .gp-scroll { scrollbar-width: thin; scrollbar-color: var(--cr) transparent; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    /* the page itself never scrolls: each screen is exactly the window and scrolls its own content area */
+    html, body, #root { height: 100%; }
+    body { background: var(--cb); font-family: 'IBM Plex Sans', system-ui, sans-serif; overflow: hidden; }
+    /* My Papers: the papers, with Recent activity under them, or beside them once the window is wide enough */
+    .gp-picker-body { display: block; }
+    .gp-picker-activity { margin-top: 8px; }
+    @media (min-width: 1400px) {
+      .gp-picker-body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 32px; align-items: start; }
+      .gp-picker-activity { margin-top: 0; position: sticky; top: 0; }
+    }
+    button, input, textarea, select { font-family: inherit; }
+    /* Monaco's button tooltips (e.g. the find box's close button) can land on top of the button they describe when there is
+       no room above it, which made them flicker as the pointer left the button; they are not meant to be hovered. */
+    .context-view:has(.workbench-hover-container), .workbench-hover-container, .workbench-hover-container .workbench-hover { pointer-events: none; }
+    @keyframes gp-spin { to { transform: rotate(360deg); } }
+  </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

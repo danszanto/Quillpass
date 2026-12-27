@@ -1,0 +1,13 @@
+{
+  "extends": "@electron-toolkit/tsconfig/tsconfig.web.json",
+  "include": ["src/renderer/src/**/*", "src/shared/**/*", "src/preload/**/*", "src/main/updater.ts"],
+  "compilerOptions": {
+    "composite": true,
+    "allowImportingTsExtensions": true,
+    "baseUrl": ".",
+    "paths": {
+      "@renderer/*": ["src/renderer/src/*"],
+      "monaco-editor/editor/editor.api": ["node_modules/monaco-editor/esm/vs/editor/editor.api.d.ts"]
+    }
+  }
+}

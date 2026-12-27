@@ -1,0 +1,23 @@
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temp
+*.tmp
+*.log
+!src/shared/fixtures/**/*.log
+scratch/
+
+# Electron / Node
+node_modules/
+dist/
+out/
+.env
+.env.local
+*.tsbuildinfo
+
+# Claude Code's local settings and commands
+.claude/commands/
+.claude/settings.local.json
+release/
