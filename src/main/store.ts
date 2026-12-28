@@ -1,9 +1,9 @@
-import { app } from 'electron'
 import { join } from 'path'
 import { readFileSync, writeFileSync, existsSync } from 'fs'
+import { papersDir } from './userdata'
 import type { DraftMeta, LocalPaperMeta, WorkflowStatus } from '../shared/types'
 
-const STORE_PATH = join(app.getPath('userData'), 'store.json')
+const STORE_PATH = join(papersDir, 'store.json')
 
 interface Store {
   paperMeta: Record<string, LocalPaperMeta>    // keyed by full_name

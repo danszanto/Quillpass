@@ -1,6 +1,6 @@
 {
   "extends": "@electron-toolkit/tsconfig/tsconfig.web.json",
-  "include": ["src/renderer/src/**/*", "src/shared/**/*", "src/preload/**/*", "src/main/updater.ts"],
+  "include": ["src/renderer/src/**/*", "src/shared/**/*", "src/preload/**/*", "src/main/updater.ts", "src/main/userdata.ts"],
   "compilerOptions": {
     "composite": true,
     "allowImportingTsExtensions": true,

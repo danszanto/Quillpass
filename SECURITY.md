@@ -38,6 +38,8 @@ You can take Quillpass's access back at any time in [GitHub's settings](https://
 - **Your papers** are git clones in the same data folder. Local drafts that haven't been published also live there.
 - **A diagnostics log** (`quillpass.log`) records errors for troubleshooting. It never contains the token. It stays on your computer unless you copy it yourself (Settings → Copy diagnostic info).
 
+A version built for the Microsoft Store (`npm run build:store`) keeps papers and drafts in a `Quillpass` folder in your user folder instead, because Windows deletes a Store app's data folder when it is uninstalled.
+
 The token is sent only to github.com and api.github.com, in the `Authorization` header and never in a URL. Git gets it only for the paper's own address on `https://github.com`, which Quillpass builds from the paper's name: an address or proxy in a paper's git settings is never used. It's never written into a paper, a commit or a log.
 
 ## Where Quillpass connects
@@ -72,6 +74,8 @@ A co-author controls what is in a shared paper. Here is what that can and can't 
 Quillpass checks GitHub Releases for a newer version shortly after it starts and every few hours, and downloads one only when you agree. The updater (`electron-updater`) verifies the download against the SHA-512 checksum published with the release. **The installers aren't code-signed**, so Windows shows them as from an unknown publisher, and nothing but that checksum ties an update to this project. Only the maintainer can publish a release.
 
 From 0.19.0, GitHub Actions builds the installers from this repository (`.github/workflows/release.yml`) and records it: `gh attestation verify Quillpass-Setup-<version>.exe --repo danszanto/Quillpass` shows which commit an installer was built from. The updater itself doesn't check this.
+
+In a version built for the Microsoft Store, all of this is off, and the Store updates the app.
 
 ## Check it yourself, with your own AI agent
 

@@ -79,6 +79,7 @@ const EDITOR_SHORTCUTS: [string, string[]][] = [
 interface Props {
   fullName: string
   login: string
+  guest?: boolean          // the example paper without signing in: back goes to the sign-in screen
   onBack: () => void
   onSettings: () => void
 }
@@ -232,7 +233,7 @@ function Tree({
   )
 }
 
-export default function Editor({ fullName, login, onBack, onSettings }: Props): React.JSX.Element {
+export default function Editor({ fullName, login, guest, onBack, onSettings }: Props): React.JSX.Element {
   useNames() // the pull banner and hover texts show display names
   useShortcutKeys() // the hints that name a key ("Ctrl+S to compile") follow a change in Settings
   const monacoTheme = useTheme().monaco
@@ -1733,7 +1734,7 @@ export default function Editor({ fullName, login, onBack, onSettings }: Props): 
         <button onClick={onBack} style={{
           marginTop: 8, padding: '0 16px', height: 34, borderRadius: 7,
           border: '1px solid var(--cr)', background: 'transparent', color: 'var(--cm)', cursor: 'pointer', ...backButtonLayout
-        }}><BackIcon />Back to papers</button>
+        }}><BackIcon />{guest ? 'Back' : 'Back to papers'}</button>
       </div>
     )
   }
@@ -1744,7 +1745,7 @@ export default function Editor({ fullName, login, onBack, onSettings }: Props): 
       background: 'var(--cb)', color: 'var(--ct)', fontFamily: "'IBM Plex Sans', system-ui, sans-serif"
     }}>
       <div style={{ height: 40, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 12, padding: '0 14px', background: 'var(--cs)', borderBottom: '1px solid var(--cr)', position: 'relative', zIndex: 30 }}>
-        <button onClick={onBack} title="Back to My Papers" style={{ background: 'none', border: 'none', color: 'var(--cm)', cursor: 'pointer', fontSize: 12.5, fontFamily: 'inherit', padding: 0, ...backButtonLayout }}><BackIcon />My Papers</button>
+        <button onClick={onBack} title={guest ? 'Back to the sign-in screen' : 'Back to My Papers'} style={{ background: 'none', border: 'none', color: 'var(--cm)', cursor: 'pointer', fontSize: 12.5, fontFamily: 'inherit', padding: 0, ...backButtonLayout }}><BackIcon />{guest ? 'Sign in' : 'My Papers'}</button>
         <div style={{ width: 1, height: 16, background: 'var(--cr)' }} />
         <span title={fullName} style={{ fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{fullName.split('/')[1] ?? fullName}</span>
         <span title="Every paper is saved on one branch" style={{ fontSize: 10.5, fontFamily: "'JetBrains Mono', monospace", color: 'var(--ca)', background: 'rgba(232,168,58,.13)', borderRadius: 4, padding: '2px 7px' }}>main</span>

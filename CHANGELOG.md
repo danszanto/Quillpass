@@ -2,6 +2,14 @@
 
 What's new in each Quillpass release (GitPaper up to 0.17), in plain terms.
 
+## 0.20.0 — 2026-12-27
+
+### New
+- **You can try Quillpass without a GitHub account.** "Try the example paper without signing in", on the sign-in screen, opens the example paper: write in it, compile it, comment, and look through its history. It stays on your computer, and what you save or comment there is by "You". Your own papers still need GitHub.
+
+### Changed
+- **The example paper also works without a connection.** Saving, commenting and naming a version in it no longer need GitHub to answer.
+
 ## 0.19.0 — 2026-12-27
 
 ### New

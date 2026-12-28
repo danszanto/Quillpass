@@ -6,6 +6,7 @@ import Settings from './screens/Settings'
 import Onboarding from './screens/Onboarding'
 import Preface, { PrefacePreview } from './screens/Preface'
 import UpdateBanner from './screens/UpdateBanner'
+import { EXAMPLE_FULL_NAME, GUEST } from '../../shared/example'
 import type { GitHubUser } from '../../shared/types'
 
 type AppState =
@@ -66,7 +67,7 @@ function AppScreens(): React.JSX.Element {
 
   if (state.screen === 'login') {
     return (
-      <Login onSuccess={enter} />
+      <Login onSuccess={enter} onTryExample={() => setState({ screen: 'editor', user: GUEST, fullName: EXAMPLE_FULL_NAME })} />
     )
   }
 
@@ -94,10 +95,13 @@ function AppScreens(): React.JSX.Element {
     )
   }
 
+  const guest = state.user === GUEST // only the example paper: from there, back is the sign-in screen
+
   if (state.screen === 'settings') {
     return (
       <Settings
         user={state.user}
+        guest={guest}
         onBack={() => setState(state.from ? { screen: 'editor', user: state.user, fullName: state.from } : { screen: 'project-picker', user: state.user })}
         onShowHidden={() => setState({ screen: 'project-picker', user: state.user })}
         onSignedOut={() => setState({ screen: 'login' })}
@@ -110,7 +114,8 @@ function AppScreens(): React.JSX.Element {
     <Editor
       fullName={state.fullName}
       login={state.user.login}
-      onBack={() => setState({ screen: 'project-picker', user: state.user })}
+      guest={guest}
+      onBack={() => setState(guest ? { screen: 'login' } : { screen: 'project-picker', user: state.user })}
       onSettings={() => setState({ screen: 'settings', user: state.user, from: state.fullName })}
     />
   )

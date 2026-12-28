@@ -1,4 +1,4 @@
-import './userdata' // first: keeps the data folder from before the rename
+import './userdata' // first: sets the data folder
 import { app, shell, screen, BrowserWindow } from 'electron'
 import { join } from 'path'
 import { isWebLink } from '../shared/paths'

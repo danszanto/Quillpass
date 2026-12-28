@@ -10,6 +10,7 @@ import {
   fetchUser,
   weakStorage
 } from './auth'
+import { texHome } from './userdata'
 import {
   listQuillpassRepos, deleteRepo,
   listCollaborators, displayNames, inviteCollaborator, listRecentActivity, recentCommits, pingCollaborator, readWorkflowStatus, writeWorkflowStatus,
@@ -25,7 +26,7 @@ import {
   getExample, setExample, getExamplePending, setExamplePending, getTrusted, setTrusted, getTexFolder, setTexFolder
 } from './store'
 import { buildExample, saveExample } from './examplepaper'
-import { EXAMPLE_FULL_NAME, EXAMPLE_PEOPLE, EXAMPLE_TITLE, OLD_EXAMPLE_TITLE, isExample } from '../shared/example'
+import { EXAMPLE_FULL_NAME, EXAMPLE_PEOPLE, EXAMPLE_TITLE, GUEST, OLD_EXAMPLE_TITLE, isExample } from '../shared/example'
 import { equationThumbsDoc, figurePreviewDoc } from '../shared/figures'
 import { TOPIC, isReservedDir } from '../shared/names'
 import { diagnosticInfo, logPath } from './diagnostics'
@@ -169,7 +170,7 @@ export function registerIpcHandlers(win: BrowserWindow): void {
   async function createExamplePaper(): Promise<boolean> {
     if (getExample() && isLocal(EXAMPLE_FULL_NAME)) return false
     const token = getStoredToken()
-    const me = token ? (await fetchUser(token).catch(() => null))?.login ?? 'you' : 'you'
+    const me = token ? (await fetchUser(token).catch(() => null))?.login ?? GUEST.login : GUEST.login
     const dir = repoDir(EXAMPLE_FULL_NAME)
     rmSync(dir, { recursive: true, force: true })
     await buildExample(dir, me)
@@ -347,6 +348,7 @@ export function registerIpcHandlers(win: BrowserWindow): void {
     const list = (Array.isArray(logins) ? logins : []).filter((l) => typeof l === 'string').slice(0, 100)
     const out: Record<string, string> = {}
     for (const p of EXAMPLE_PEOPLE) if (list.includes(p.login)) out[p.login] = p.name
+    if (list.includes(GUEST.login)) out[GUEST.login] = GUEST.name as string
     const real = list.filter((l) => !(l in out))
     return real.length ? { ...out, ...(await displayNames(real).catch(() => ({}))) } : out
   })
@@ -379,9 +381,11 @@ export function registerIpcHandlers(win: BrowserWindow): void {
   // ── Editor / working tree ────────────────────────────────────────────────────
 
   ipcMain.handle('editor:open', async (_, fullName: string) => {
-    const token = getStoredToken()
-    if (!token) throw new Error('NOT_AUTHENTICATED')
-    if (!isExample(fullName) && !isLocal(fullName)) { await checkedPaper(fullName); await ensureCloned(fullName, token) } // only papers are downloaded (security audit #46)
+    if (!isExample(fullName)) {
+      const token = getStoredToken()
+      if (!token) throw new Error('NOT_AUTHENTICATED')
+      if (!isLocal(fullName)) { await checkedPaper(fullName); await ensureCloned(fullName, token) } // only papers are downloaded (security audit #46)
+    }
     return { tree: listWorkingTree(fullName), draft: !!getDraft(fullName), example: isExample(fullName), invitees: getDraft(fullName)?.invitees ?? [] }
   })
 
@@ -412,11 +416,18 @@ export function registerIpcHandlers(win: BrowserWindow): void {
   }
   const authorOf = (user: Awaited<ReturnType<typeof fetchUser>>): { name: string; email: string } => ({ name: user.name ?? user.login, email: `${user.login}@users.noreply.github.com` })
 
-  ipcMain.handle('editor:save', async (_, fullName: string, message: string) => {
+  // Who does this, and their token. The example paper is only on this computer, so it needs no sign-in and no connection:
+  // without them it is the guest, whose token is empty. Every other paper needs someone signed in.
+  async function actor(fullName: string): Promise<{ token: string; user: Awaited<ReturnType<typeof fetchUser>> }> {
     const token = getStoredToken()
+    if (isExample(fullName)) return { token: '', user: (token && (await fetchUser(token).catch(() => null))) || GUEST }
     if (!token) throw new Error('AUTH_EXPIRED')
+    try { return { token, user: await fetchUser(token) } } catch (e) { throw asAuthExpired(e) }
+  }
+
+  ipcMain.handle('editor:save', async (_, fullName: string, message: string) => {
+    const { token, user } = await actor(fullName)
     try {
-      const user = await fetchUser(token)
       const author = authorOf(user)
       if (isExample(fullName)) return { pushed: false, published: false, failedInvites: [], savedLocally: await saveExample(repoDir(fullName), message, author) }
       const draft = getDraft(fullName)
@@ -461,9 +472,9 @@ export function registerIpcHandlers(win: BrowserWindow): void {
   })
 
   ipcMain.handle('editor:pull', async (_, fullName: string) => {
+    if (isExample(fullName)) return { status: 'up-to-date' as const }
     const token = getStoredToken()
     if (!token) throw new Error('AUTH_EXPIRED')
-    if (isExample(fullName)) return { status: 'up-to-date' as const }
     if (getDraft(fullName)) throw new Error('NO_REMOTE') // drafts have nothing to pull
     try {
       const result = await pullLatest(fullName, token, await currentAuthor(token))
@@ -501,23 +512,21 @@ export function registerIpcHandlers(win: BrowserWindow): void {
   ipcMain.handle('history:restore', async (_, fullName: string, oid: string, label: string) => {
     if (!/^[0-9a-f]{40}$/.test(oid)) throw new Error('Not a commit')
     if (readMergeState(fullName)) throw new Error('MERGE_IN_PROGRESS')
-    const token = getStoredToken()
-    if (!token) throw new Error('AUTH_EXPIRED')
+    const { user } = await actor(fullName)
     const text = String(label).replace(/\s+/g, ' ').trim().slice(0, 80) || 'an earlier version'
-    return restoreVersion(repoDir(fullName), oid, await currentAuthor(token), 'Restore "' + text + '"')
+    return restoreVersion(repoDir(fullName), oid, authorOf(user), 'Restore "' + text + '"')
   })
 
   // ── Named versions (annotated tags) ─────────────────────────────────────────────
   ipcMain.handle('versions:list', (_, fullName: string) => listVersions(repoDir(fullName)))
 
   ipcMain.handle('versions:create', async (_, fullName: string, label: string) => {
-    const token = getStoredToken()
-    if (!token) throw new Error('AUTH_EXPIRED')
+    const { token, user } = await actor(fullName)
     if (getDraft(fullName)) throw new Error('NO_REMOTE') // a draft isn't on GitHub yet
     const dir = repoDir(fullName)
-    if (isExample(fullName)) return createVersionLocal(dir, String(label), await currentAuthor(token), true) // nothing to push it to
+    if (isExample(fullName)) return createVersionLocal(dir, String(label), authorOf(user), true) // nothing to push it to
     try { await checkedPaper(fullName) } catch (e) { throw asAuthExpired(e) }
-    const v = await createVersionLocal(dir, String(label), await currentAuthor(token))
+    const v = await createVersionLocal(dir, String(label), authorOf(user))
     try {
       await pushVersion(dir, v.name, remote(token, fullName))
     } catch (e) {
@@ -528,8 +537,7 @@ export function registerIpcHandlers(win: BrowserWindow): void {
   })
 
   ipcMain.handle('versions:remove', async (_, fullName: string, name: string) => {
-    const token = getStoredToken()
-    if (!token) throw new Error('AUTH_EXPIRED')
+    const { token } = await actor(fullName)
     if (!/^[a-z0-9-]{1,60}$/.test(name)) throw new Error('Not a version name')
     const dir = repoDir(fullName)
     if (!isExample(fullName)) { try { await checkedPaper(fullName); await deleteVersionRemote(dir, name, remote(token, fullName)) } catch (e) { throw asAuthExpired(e) } }
@@ -538,10 +546,10 @@ export function registerIpcHandlers(win: BrowserWindow): void {
 
   // Fetch + SHA compare for the Editor's pending-updates badge and the Picker's synced indicator.
   ipcMain.handle('papers:check-sync', async (_, fullName: string) => {
+    if (isExample(fullName)) return { status: 'ok' }
     const token = getStoredToken()
     if (!token) throw new Error('AUTH_EXPIRED')
     if (getDraft(fullName)) return { status: 'not-cloned' }
-    if (isExample(fullName)) return { status: 'ok' }
     try {
       const result = await checkRemote(fullName, token)
       if (result.status === 'ok') setLastSynced(fullName)
@@ -558,10 +566,7 @@ export function registerIpcHandlers(win: BrowserWindow): void {
   // Adds a comment, reply, resolve or reopen as a new event file and returns the updated threads. The author is
   // always the signed-in user, never taken from the renderer.
   ipcMain.handle('comments:add', async (_, fullName: string, input: { kind: EventKind; thread?: string; target?: string; body?: string; anchor?: Anchor }) => {
-    const token = getStoredToken()
-    if (!token) throw new Error('AUTH_EXPIRED')
-    let author: string
-    try { author = (await fetchUser(token)).login } catch (e) { throw asAuthExpired(e) }
+    const author = (await actor(fullName)).user.login
     const root = repoDir(fullName)
     const id = newId()
     const body = input.body?.trim().slice(0, 5000)
@@ -633,9 +638,7 @@ export function registerIpcHandlers(win: BrowserWindow): void {
     let movedThreads = 0
     if (affected.length) {
       try {
-        const token = getStoredToken()
-        if (!token) throw new Error('AUTH_EXPIRED')
-        const author = (await fetchUser(token)).login
+        const author = (await actor(fullName)).user.login
         for (const t of affected) {
           writeEvent(root, { id: newId(), thread: t.id, kind: 'move', author, at: new Date().toISOString(), anchor: { ...t.anchor, file: movedPath(t.anchor.file, from, to)! } })
           movedThreads++
@@ -713,7 +716,7 @@ export function registerIpcHandlers(win: BrowserWindow): void {
 
   // ── LaTeX toolchain ─────────────────────────────────────────────────────────
 
-  const texDirs = managedDirs(app.getPath('userData'))
+  const texDirs = managedDirs(texHome)
   let texDir: Promise<string> | null = null // looked for once per run; again after an install
   const managedTexDir = (): Promise<string> => (texDir ??= findTexFolder(texDirs, getTexFolder()).then((dir) => { if (dir && texDirs.length > 1 && dir !== getTexFolder()) setTexFolder(dir); return dir }))
 

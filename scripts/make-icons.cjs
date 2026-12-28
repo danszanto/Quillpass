@@ -4,6 +4,7 @@
 //   build/icon-small.svg  for 16–32 px: no ring (it blurs into the drawing there) and the drawing larger
 //   build/icon.png        1024 px, from icon.svg (macOS and Linux builds)
 //   build/icon.ico        Windows: 256, 128, 64 and 48 from icon.svg; 32, 24 and 16 from icon-small.svg
+//   build/appx/*.png      the Microsoft Store package's tiles and taskbar icons
 // The feather is generated, not hand-drawn: a curved shaft and a feather outline cut by long, thin, curved splits that
 // follow the barbs, with a few fine wisps, so it reads as a used quill and not a leaf. Change the numbers below and
 // run this again; Electron (already installed) rasterizes the SVGs, so nothing else is needed.
@@ -85,6 +86,9 @@ const SMALL = svg(`
   <g transform="translate(256 256) scale(1.12) translate(-246 -262)">${inkwell(AMBER, NAVY)}
   </g>`)
 
+// The Store's wide tile: the icon in the middle, on the navy the tiles have (backgroundColor in build-store.mjs)
+const WIDE = svg(inkwell(AMBER, NAVY)).replace('0 0 512 512', '-273 0 1058 512')
+
 // A .ico of PNG images (Windows Vista and later read PNG entries at every size).
 function ico(pngs) { // [[size, Buffer]]
   const head = Buffer.alloc(6 + 16 * pngs.length)
@@ -107,9 +111,9 @@ app.whenReady().then(async () => {
   fs.writeFileSync(path.join(OUT, 'icon-small.svg'), SMALL)
   const win = new BrowserWindow({ show: false, webPreferences: { offscreen: true } })
   await win.loadURL('data:text/html,<body></body>')
-  const raster = async (text, size) => Buffer.from(await win.webContents.executeJavaScript(`new Promise((ok, no) => {
+  const raster = async (text, size, height = size) => Buffer.from(await win.webContents.executeJavaScript(`new Promise((ok, no) => {
     const img = new Image(); img.onerror = no
-    img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = ${size}; c.getContext('2d').drawImage(img, 0, 0, ${size}, ${size}); ok(c.toDataURL('image/png').split(',')[1]) }
+    img.onload = () => { const c = document.createElement('canvas'); c.width = ${size}; c.height = ${height}; c.getContext('2d').drawImage(img, 0, 0, ${size}, ${height}); ok(c.toDataURL('image/png').split(',')[1]) }
     img.src = 'data:image/svg+xml;base64,' + ${JSON.stringify(Buffer.from(text).toString('base64'))}
   })`), 'base64')
   fs.writeFileSync(path.join(OUT, 'icon.png'), await raster(ICON, 1024))
@@ -117,6 +121,14 @@ app.whenReady().then(async () => {
   const pngs = []
   for (const [size, text] of sizes) pngs.push([size, await raster(text, size)])
   fs.writeFileSync(path.join(OUT, 'icon.ico'), ico(pngs))
-  console.log('wrote build/icon.svg, icon-small.svg, icon.png (1024), icon.ico (' + sizes.map(([s]) => s).join(', ') + ')')
+  // Windows picks among these by name: scale-200 for sharp screens, targetsize for the taskbar and Start, unplated = no tile behind it
+  const appx = path.join(OUT, 'appx'); fs.mkdirSync(appx, { recursive: true })
+  const put = async (name, ...args) => fs.writeFileSync(path.join(appx, name + '.png'), await raster(...args))
+  for (const [name, size] of [['StoreLogo', 50], ['Square44x44Logo', 44], ['Square150x150Logo', 150]]) {
+    await put(name, ICON, size); await put(name + '.scale-200', ICON, size * 2)
+  }
+  await put('Wide310x150Logo', WIDE, 310, 150); await put('Wide310x150Logo.scale-200', WIDE, 620, 300)
+  for (const [size, text] of sizes.filter(([s]) => s <= 48 || s === 256)) for (const kind of ['', '_altform-unplated']) await put(`Square44x44Logo.targetsize-${size}${kind}`, text, size)
+  console.log('wrote build/icon.svg, icon-small.svg, icon.png (1024), icon.ico (' + sizes.map(([s]) => s).join(', ') + '), appx/')
   app.quit()
 })

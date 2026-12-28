@@ -22,7 +22,7 @@ Download the installer for Windows from the [latest release](https://github.com/
 
 macOS and Linux builds exist but are unsigned previews that haven't been tested on real machines yet.
 
-You need a GitHub account. Signing in uses GitHub's device sign-in: Quillpass shows a code, and you enter it on github.com.
+You need a GitHub account for your own papers. To look around first, choose **Try the example paper without signing in**. Signing in uses GitHub's device sign-in: Quillpass shows a code, and you enter it on github.com.
 
 ### "Windows protected your PC"
 
@@ -38,7 +38,7 @@ gh attestation verify Quillpass-Setup-<version>.exe --repo danszanto/Quillpass
 
 > **Only open and compile papers from people you trust.** LaTeX is a programming language, so compiling a paper runs its author's code on your computer. Quillpass limits what that code can do and asks before the first compile of a paper others can change, but no LaTeX editor can make a stranger's paper safe.
 
-Quillpass talks only to GitHub, to the LaTeX download mirrors when it installs LaTeX or a package, and to doi.org when you add a reference by its DOI. There is no telemetry. Your GitHub sign-in stays on your computer and is sent only to GitHub. [SECURITY.md](SECURITY.md) explains exactly what Quillpass can do with your GitHub account, where the sign-in is kept, and how to report a security problem. It also has prompts for checking all of this with an AI agent of your own.
+Quillpass talks only to GitHub, to the LaTeX download mirrors when it installs LaTeX or a package, and to doi.org when you add a reference by its DOI. There is no telemetry. Your GitHub sign-in stays on your computer and is sent only to GitHub. [PRIVACY.md](PRIVACY.md) is the privacy policy, and [SECURITY.md](SECURITY.md) explains exactly what Quillpass can do with your GitHub account, where the sign-in is kept, and how to report a security problem. It also has prompts for checking all of this with an AI agent of your own.
 
 ## Build from source
 
@@ -60,7 +60,7 @@ The source is TypeScript throughout:
 | `src/preload/` | The bridge that gives the window its `window.api` |
 | `src/renderer/` | The window: React screens in `src/renderer/src/screens/` |
 | `src/shared/` | Logic and types used by both sides, each module with a `*.check.mjs` beside it |
-| `scripts/` | `run-checks.mjs` (`npm test`), `make-icons.cjs` (draws the icon), `licenses.mjs` (checks the bundled licences) |
+| `scripts/` | `run-checks.mjs` (`npm test`), `make-icons.cjs` (draws the icon), `licenses.mjs` (checks the bundled licences), `build-store.mjs` (the Microsoft Store package) |
 
 ## License
 

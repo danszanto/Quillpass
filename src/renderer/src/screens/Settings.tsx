@@ -32,15 +32,17 @@ const STALE_OPTIONS = [
 
 interface Props {
   user: GitHubUser
+  guest?: boolean            // not signed in, in the example paper: nothing about an account, My Papers or the tour that leads there
   onBack: () => void
   onShowHidden: () => void   // go to My Papers (the Hidden list), even when Settings was opened from a paper
   onSignedOut: () => void
   onReplayWelcome: () => void
 }
 
-export default function Settings({ user, onBack, onShowHidden, onSignedOut, onReplayWelcome }: Props): React.JSX.Element {
+export default function Settings({ user, guest, onBack, onShowHidden, onSignedOut, onReplayWelcome }: Props): React.JSX.Element {
   const [staleLimit, setStaleLimit] = useState<number | null>(null)
-  const [sec, setSecState] = useState<Section>(() => { try { const v = window.localStorage.getItem('gp.settingsSection'); return SECTIONS.some((x) => x.id === v) ? v as Section : 'account' } catch { return 'account' } })
+  const sections = guest ? SECTIONS.filter((x) => x.id !== 'papers') : SECTIONS
+  const [sec, setSecState] = useState<Section>(() => { try { const v = window.localStorage.getItem('gp.settingsSection'); return sections.some((x) => x.id === v) ? v as Section : 'account' } catch { return 'account' } })
   const setSec = (s: Section): void => { setSecState(s); try { window.localStorage.setItem('gp.settingsSection', s) } catch { /* not remembered */ } }
   const [signingOut, setSigningOut] = useState(false)
   const [tex, setTex] = useState<TexStatus | null>(null)
@@ -48,6 +50,7 @@ export default function Settings({ user, onBack, onShowHidden, onSignedOut, onRe
   const [syncSel, setSyncSel] = useState(false)
   const [pullStart, setPullStart] = useState(false)
   const [version, setVersion] = useState('')
+  const [byStore, setByStore] = useState(false) // the Microsoft Store version: the Store updates it
   const [spellOn, setSpellOn] = useState(spellEnabled)
   const [grammarOn, setGrammarOn] = useState(grammarEnabled)
   const [spellLang, setSpellLang] = useState<SpellLang>(spellLanguage)
@@ -70,6 +73,7 @@ export default function Settings({ user, onBack, onShowHidden, onSignedOut, onRe
     window.api.auth.status().then(setConn).catch(() => setConn('offline'))
     window.api.tex.status().then(setTex)
     window.api.updates.version().then(setVersion).catch(() => {})
+    window.api.updates.byStore().then(setByStore).catch(() => {})
     window.api.tex.onProgress(setTexProgress)
     return () => window.api.tex.offProgress()
   }, [])
@@ -96,6 +100,7 @@ export default function Settings({ user, onBack, onShowHidden, onSignedOut, onRe
     window.api.updates.check()
       .then((r) => setUpdateMsg(
         r.state === 'up-to-date' ? { text: `You're up to date — Quillpass ${r.current} is the latest version.` }
+        : r.state === 'store' ? { text: 'The Microsoft Store keeps Quillpass up to date.' }
         : r.state === 'available' ? { text: `Quillpass ${r.version} is available. Use the Download button in the card at the bottom right.` }
         : r.state === 'dev' ? { text: 'Updates are checked only in the installed app, not in a development run.' }
         : { text: `Couldn't check for updates: ${r.message}`, error: true }
@@ -149,7 +154,7 @@ export default function Settings({ user, onBack, onShowHidden, onSignedOut, onRe
 
         <div style={{ display: 'flex', gap: 28, alignItems: 'flex-start' }}>
         <div role="tablist" aria-orientation="vertical" style={{ width: 168, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 2, position: 'sticky', top: 68 }}>
-          {SECTIONS.map((x) => (
+          {sections.map((x) => (
             <button key={x.id} role="tab" aria-selected={sec === x.id} onClick={() => setSec(x.id)} style={{
               textAlign: 'left', padding: '8px 12px', borderRadius: 7, border: 'none', cursor: 'pointer', fontSize: 13, fontFamily: 'inherit',
               background: sec === x.id ? 'var(--sel)' : 'transparent', color: sec === x.id ? T.ct : T.cm, fontWeight: sec === x.id ? 600 : 400
@@ -158,7 +163,14 @@ export default function Settings({ user, onBack, onShowHidden, onSignedOut, onRe
         </div>
         <div style={{ flex: 1, minWidth: 0, maxWidth: 560 }}>
 
-        {sec === 'account' && <>
+        {sec === 'account' && guest && (
+        <div style={{ background: T.cs, border: `1px solid ${T.cr}`, borderRadius: 10, padding: 20, marginBottom: 20 }}>
+          <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Account</div>
+          <div style={{ fontSize: 12.5, color: T.cm, marginBottom: 14, lineHeight: 1.5 }}>You're looking around without signing in, so you have only the example paper. Sign in with GitHub to write your own papers and work with others.</div>
+          <button onClick={onSignedOut} style={{ padding: '0 16px', height: 36, borderRadius: 7, border: 'none', background: T.ca, color: 'var(--pt)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>Go to sign-in</button>
+        </div>
+        )}
+        {sec === 'account' && !guest && <>
         <div style={{
           background: T.cs, border: `1px solid ${T.cr}`, borderRadius: 10, padding: 20, marginBottom: 20
         }}>
@@ -205,14 +217,14 @@ export default function Settings({ user, onBack, onShowHidden, onSignedOut, onRe
           background: T.cs, border: `1px solid ${T.cr}`, borderRadius: 10, padding: 20, marginBottom: 20
         }}>
           <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Updates</div>
-          <div style={{ fontSize: 12.5, color: T.cm, marginBottom: 14 }}>{version ? `You have Quillpass ${version}.` : ''} Quillpass checks for updates by itself shortly after it starts and every few hours.</div>
-          <button
+          <div style={{ fontSize: 12.5, color: T.cm, marginBottom: 14 }}>{version ? `You have Quillpass ${version}.` : ''} {byStore ? 'The Microsoft Store keeps it up to date.' : 'Quillpass checks for updates by itself shortly after it starts and every few hours.'}</div>
+          {!byStore && <button
             onClick={checkUpdates}
             disabled={checking}
             style={{ padding: '0 16px', height: 36, borderRadius: 7, border: `1px solid ${T.cr}`, background: 'transparent', color: T.ct, fontSize: 12.5, fontWeight: 600, cursor: checking ? 'default' : 'pointer', opacity: checking ? 0.6 : 1 }}
           >
             {checking ? 'Checking…' : 'Check for updates'}
-          </button>
+          </button>}
           {updateMsg && <div style={{ marginTop: 10, fontSize: 12, color: updateMsg.error ? 'var(--error)' : T.cm, lineHeight: 1.5 }}>{updateMsg.text}</div>}
         </div>
         </>}
@@ -277,7 +289,7 @@ export default function Settings({ user, onBack, onShowHidden, onSignedOut, onRe
           </div>
           <div style={{ display: 'flex', gap: 10 }}>
             <button
-              onClick={() => window.api.diagnostics.info(user.login).then((t) => navigator.clipboard.writeText(t)).then(() => setDiagMsg('Copied.')).catch((e: Error) => setDiagMsg(`Couldn't copy: ${e.message}`))}
+              onClick={() => window.api.diagnostics.info(guest ? null : user.login).then((t) => navigator.clipboard.writeText(t)).then(() => setDiagMsg('Copied.')).catch((e: Error) => setDiagMsg(`Couldn't copy: ${e.message}`))}
               style={{ padding: '0 16px', height: 36, borderRadius: 7, border: `1px solid ${T.cr}`, background: 'transparent', color: T.ct, fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}
             >Copy diagnostic info</button>
             <button
@@ -289,7 +301,7 @@ export default function Settings({ user, onBack, onShowHidden, onSignedOut, onRe
         </div>
         </>}
 
-        {sec === 'about' && <>
+        {sec === 'about' && !guest && <>
         <div style={{
           background: T.cs, border: `1px solid ${T.cr}`, borderRadius: 10, padding: 20, marginBottom: 20
         }}>

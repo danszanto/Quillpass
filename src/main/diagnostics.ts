@@ -5,6 +5,7 @@ import { appendFileSync, existsSync, readFileSync, statSync, writeFileSync } fro
 import { homedir, release } from 'os'
 import { join } from 'path'
 import { texStatus } from './tex'
+import { storeApp } from './userdata'
 
 const MAX_BYTES = 512 * 1024 // ponytail: trimmed once at startup, so it can grow past this within one session
 export const logPath = (): string => join(app.getPath('userData'), 'quillpass.log')
@@ -36,7 +37,7 @@ export function diagnosticInfo(managedTexDir: string, login: string | null): str
   let tail = '(no log yet)'
   try { tail = readFileSync(logPath(), 'utf8').trim().split('\n').slice(-60).join('\n') || tail } catch { /* none yet */ }
   return scrub([
-    `Quillpass ${app.getVersion()}${app.isPackaged ? '' : ' (development run)'}`,
+    `Quillpass ${app.getVersion()}${storeApp ? ' (Microsoft Store)' : app.isPackaged ? '' : ' (development run)'}`,
     `Electron ${process.versions.electron}, Chrome ${process.versions.chrome}, Node ${process.versions.node}`,
     `${process.platform} ${process.arch} ${release()}`,
     `Signed in: ${login ?? 'no'}`,

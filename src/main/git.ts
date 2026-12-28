@@ -7,7 +7,6 @@ import { stageAll } from './stage'
 import { FIGURE_DIR, IMAGE_EXT, figureName } from '../shared/figures'
 import { copyName, isFullName, isGitName } from '../shared/paths'
 import type { TemplateFiles } from './templates'
-import { app } from 'electron'
 import { join, dirname, relative, basename } from 'path'
 import { existsSync, mkdirSync, writeFileSync, readFileSync, readdirSync, statSync, rmSync, renameSync, copyFileSync } from 'fs'
 import git from 'isomorphic-git'
@@ -15,13 +14,14 @@ import http from 'isomorphic-git/http/node' // only for a custom template, which
 import { createEmptyRepo, inviteCollaborator, repoExists, tagAsQuillpass, WORKFLOW_FILE, workflowFileText } from './github'
 import { isAppData } from '../shared/names'
 import { migrateNames } from './migrate'
+import { papersDir } from './userdata'
 import { clearLinks, inPaper, isTaken } from './inpaper'
 import { addDraft, updateDraft, removeDraft, getDraft, getPaperMeta, othersChanged } from './store'
 import { hasConflicts } from '../shared/conflicts'
 import type { DraftMeta, FileTreeNode, PullResult, RemoteChange, SaveResult, SyncCheck } from '../shared/types'
 
-const REPOS_DIR = join(app.getPath('userData'), 'repos')
-const DRAFTS_DIR = join(app.getPath('userData'), 'drafts')
+const REPOS_DIR = join(papersDir, 'repos')
+const DRAFTS_DIR = join(papersDir, 'drafts')
 
 // fullName comes from the window, so it is checked before it becomes a folder name (security audit #6)
 const folderName = (fullName: string): string => { if (!isFullName(fullName)) throw new Error('BAD_PAPER_NAME'); return fullName.replace('/', '__') }

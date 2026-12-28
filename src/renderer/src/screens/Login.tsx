@@ -15,10 +15,12 @@ type LoginState =
 
 interface Props {
   onSuccess: (user: GitHubUser) => void
+  onTryExample: () => void   // the example paper is ready: open it without signing in
 }
 
-export default function Login({ onSuccess }: Props): React.JSX.Element {
+export default function Login({ onSuccess, onTryExample }: Props): React.JSX.Element {
   const [state, setState] = useState<LoginState>({ phase: 'idle' })
+  const [example, setExample] = useState<'opening' | 'failed' | null>(null)
 
   useEffect(() => {
     window.api.auth.onUpdate((update) => {
@@ -39,6 +41,11 @@ export default function Login({ onSuccess }: Props): React.JSX.Element {
     } catch {
       setState({ phase: 'error', message: 'Could not reach GitHub. Check your connection.' })
     }
+  }
+
+  function tryExample(): void {
+    setExample('opening')
+    window.api.papers.addExample().then(onTryExample).catch(() => setExample('failed')) // made here if it isn't there yet
   }
 
   function retry(): void {
@@ -75,6 +82,13 @@ export default function Login({ onSuccess }: Props): React.JSX.Element {
             </button>
             <div style={{ fontSize: 11, color: T.cm, marginTop: 16, lineHeight: 1.6 }}>
               You'll be redirected to GitHub to authorize Quillpass.
+            </div>
+            <button onClick={tryExample} disabled={example === 'opening'} style={{
+              width: '100%', height: 40, marginTop: 22, borderRadius: 9, border: `1px solid ${T.cr}`, background: 'transparent',
+              color: T.ct, fontSize: 13, fontWeight: 500, cursor: example === 'opening' ? 'default' : 'pointer', fontFamily: 'inherit'
+            }}>{example === 'opening' ? 'Opening…' : 'Try the example paper without signing in'}</button>
+            <div role="status" style={{ fontSize: 11, color: example === 'failed' ? T.error : T.cm, marginTop: 10, lineHeight: 1.6 }}>
+              {example === 'failed' ? "Couldn't make the example paper on this computer." : 'It stays on this computer. Your own papers need GitHub.'}
             </div>
           </div>
         )}

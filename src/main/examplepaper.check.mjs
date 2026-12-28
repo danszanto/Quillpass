@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import git from 'isomorphic-git'
 import { buildExample } from './examplepaper.ts'
+import { GUEST, isExample, isExamplePerson } from '../shared/example.ts'
 import { changedFiles, listCommits, workingFiles, blameFile } from './history.ts'
 import { listVersions } from './versions.ts'
 import { readEvents } from './comments.ts'
@@ -73,4 +74,8 @@ if (binDir) {
 } else console.log('examplepaper.check: compile skipped (no pdflatex on PATH)')
 
 fs.rmSync(root, { recursive: true, force: true })
+// looking around without signing in: only this one paper, and GitHub is never asked for the guest's picture
+assert.ok(isExample('GitPaper-Example/example-paper') && !isExample('gitpaper-example/Example-Paper2') && !isExample('you/Example-Paper'))
+assert.ok(isExamplePerson(GUEST.login) && !isExamplePerson('danszanto'))
+
 console.log('examplepaper.check: ok')

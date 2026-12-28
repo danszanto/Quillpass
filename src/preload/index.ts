@@ -201,6 +201,7 @@ const api = {
     download: (): Promise<void> => ipcRenderer.invoke('update:download'),
     install: (): Promise<void> => ipcRenderer.invoke('update:install'),
     version: (): Promise<string> => ipcRenderer.invoke('update:version'),
+    byStore: (): Promise<boolean> => ipcRenderer.invoke('update:by-store'),
     check: (): Promise<UpdateCheck> => ipcRenderer.invoke('update:check')
   },
 
