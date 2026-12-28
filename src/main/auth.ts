@@ -12,6 +12,15 @@ const CLIENT_ID = 'Ov23li9GsM6vJ05oNnZm'
 const SCOPES = 'repo delete_repo'
 const TOKEN_PATH = join(app.getPath('userData'), 'token.enc')
 
+// On Linux with no keyring (GNOME Keyring, KWallet), Electron refuses to encrypt unless it is told that its fixed
+// built-in key will do. Without this, signing in fails there. That key hides the token but doesn't protect it, so the
+// sign-in screen and Settings say so (weakStorage). A no-op on Windows and macOS.
+safeStorage.setUsePlainTextEncryption(true)
+
+export function weakStorage(): boolean {
+  return process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text'
+}
+
 let _poll: ReturnType<typeof setTimeout> | null = null
 let _run = 0 // which sign-in is under way: a check with GitHub that comes back after a cancel is ignored (security audit #49)
 
@@ -89,7 +98,13 @@ export function pollForToken(
       console.log('[auth] device flow poll:', data.access_token ? 'authorized' : (data.error ?? 'unknown response'))
 
       if (data.access_token) {
-        storeToken(data.access_token)
+        try {
+          storeToken(data.access_token)
+        } catch (e) { // e.g. a keyring that is there but locked or not running
+          console.error('[auth] could not save the sign-in:', e)
+          onError("GitHub accepted the sign-in, but it couldn't be saved on this computer. Check that your system's keyring or keychain is running and unlocked, then try again.")
+          return
+        }
         onToken(data.access_token)
         return
       } else if (data.error === 'authorization_pending') {

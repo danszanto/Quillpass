@@ -18,6 +18,8 @@ const api = {
       ipcRenderer.invoke('auth:check'),
     startDeviceFlow: (): Promise<DeviceFlowStart> =>
       ipcRenderer.invoke('auth:start-device-flow'),
+    weakStorage: (): Promise<boolean> =>
+      ipcRenderer.invoke('auth:weak-storage'),
     cancel: (): Promise<void> =>
       ipcRenderer.invoke('auth:cancel'),
     signOut: (): Promise<void> =>

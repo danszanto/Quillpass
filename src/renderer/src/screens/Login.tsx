@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import WeakStorageNote from './WeakStorageNote'
 import type { GitHubUser, DeviceFlowStart } from '../../../shared/types'
 
 const T = {
@@ -62,6 +63,7 @@ export default function Login({ onSuccess }: Props): React.JSX.Element {
         {state.phase === 'idle' && (
           <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
             <AccessNote />
+            <WeakStorageNote style={{ marginBottom: 20 }} />
             <button onClick={signIn} style={{
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
               width: '100%', height: 46, borderRadius: 9, border: 'none',

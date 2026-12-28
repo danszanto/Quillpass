@@ -34,7 +34,7 @@ You can take Quillpass's access back at any time in [GitHub's settings](https://
 
 ## What stays on your computer
 
-- **The sign-in token** is stored in Quillpass's data folder (`token.enc`), encrypted with Electron's `safeStorage`: Windows' DPAPI, or the macOS Keychain. On macOS and Linux only your user account can read the file. **On Linux without a keyring** (GNOME Keyring, KWallet), Electron falls back to a fixed built-in key, so the token is only obscured, not truly encrypted. This is a known gap.
+- **The sign-in token** is stored in Quillpass's data folder (`token.enc`), encrypted with Electron's `safeStorage`: Windows' DPAPI, or the macOS Keychain. On macOS and Linux only your user account can read the file. **On Linux without a keyring** (GNOME Keyring, KWallet), the token is encrypted with a fixed key built into Electron, so it is only obscured: anyone who gets the file can use the token. The sign-in screen and Settings → Account say so on such a computer.
 - **Your papers** are git clones in the same data folder. Local drafts that haven't been published also live there.
 - **A diagnostics log** (`quillpass.log`) records errors for troubleshooting. It never contains the token. It stays on your computer unless you copy it yourself (Settings → Copy diagnostic info).
 
@@ -69,7 +69,9 @@ A co-author controls what is in a shared paper. Here is what that can and can't 
 
 ## Updates
 
-Quillpass checks GitHub Releases for a newer version shortly after it starts and every few hours, and downloads one only when you agree. The updater (`electron-updater`) verifies the download against the SHA-512 checksum published with the release. **The installers aren't code-signed yet**, so Windows shows them as from an unknown publisher, and nothing but that checksum ties an update to this project. Signing, and build-provenance attestations that show which commit an installer was built from, are planned. Only the maintainer can publish a release.
+Quillpass checks GitHub Releases for a newer version shortly after it starts and every few hours, and downloads one only when you agree. The updater (`electron-updater`) verifies the download against the SHA-512 checksum published with the release. **The installers aren't code-signed**, so Windows shows them as from an unknown publisher, and nothing but that checksum ties an update to this project. Only the maintainer can publish a release.
+
+From 0.19.0, GitHub Actions builds the installers from this repository (`.github/workflows/release.yml`) and records it: `gh attestation verify Quillpass-Setup-<version>.exe --repo danszanto/Quillpass` shows which commit an installer was built from. The updater itself doesn't check this.
 
 ## Check it yourself, with your own AI agent
 

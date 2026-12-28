@@ -1,8 +1,7 @@
 name: Build installers
 
 # Run by hand (Actions tab → Build installers → Run workflow). Builds the installer for Windows, macOS and Linux and
-# attaches them to the run as downloadable artifacts. It does NOT publish a release: that stays `npm run release:win`
-# on your machine (or a later change to this file). The Mac and Linux installers are unsigned.
+# attaches them to the run as downloadable artifacts, unsigned. It does NOT publish a release: release.yml does that.
 on:
   workflow_dispatch:
 

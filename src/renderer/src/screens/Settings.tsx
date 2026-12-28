@@ -3,6 +3,7 @@ import type { GitHubUser, TexProgress, TexStatus } from '../../../shared/types'
 import LatexPackages from './LatexPackages'
 import AppearanceCard from './AppearanceCard'
 import ShortcutsCard from './ShortcutsCard'
+import WeakStorageNote from './WeakStorageNote'
 import { Avatar } from './CommentsPanel'
 import { resetAppearance } from '../theme'
 import { grammarEnabled, personalWords, removePersonalWord, setGrammarEnabled, setSpellEnabled, setSpellLanguage, spellEnabled, spellLanguage } from '../spellcheck'
@@ -191,6 +192,7 @@ export default function Settings({ user, onBack, onShowHidden, onSignedOut, onRe
             {conn === 'expired' && <div style={{ fontSize: 11.5, color: T.cm, marginTop: 8, lineHeight: 1.5 }}>Your papers on this computer are kept; you sign in with GitHub again.</div>}
             {conn !== 'expired' && <div style={{ fontSize: 11.5, color: T.cm, marginTop: 8, lineHeight: 1.5 }}>Signing out removes the sign-in from this computer. GitHub still counts Quillpass as allowed until you revoke it in <a href="https://github.com/settings/applications" target="_blank" rel="noreferrer" style={{ color: T.ca }}>GitHub's settings</a>.</div>}
           </div>
+          <WeakStorageNote style={{ marginTop: 14 }} />
         </div>
         </>}
 

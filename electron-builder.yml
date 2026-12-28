@@ -1,5 +1,6 @@
-# appId stays com.gitpaper.app and publish stays GitPaper-releases after the rename to Quillpass: the same appId lets
-# the new installer replace the old install, and copies on 0.17 look for updates in that repo.
+# appId stays com.gitpaper.app after the rename to Quillpass: the same appId lets the new installer replace the old
+# install. Updates come from the public repo's releases (.github/workflows/release.yml); up to 0.18.0 they came from
+# danszanto/GitPaper-releases.
 appId: com.gitpaper.app
 productName: Quillpass
 directories:
@@ -21,7 +22,7 @@ nsis:
 publish:
   provider: github
   owner: danszanto
-  repo: GitPaper-releases
+  repo: Quillpass
 mac:
   target: dmg
   category: public.app-category.productivity

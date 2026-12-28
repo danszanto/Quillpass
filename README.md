@@ -18,11 +18,21 @@ Quillpass was called GitPaper up to version 0.17.
 
 ## Install
 
-Download the installer for Windows from the [latest release](https://github.com/danszanto/GitPaper-releases/releases/latest) and run it. It installs for your user only, with no admin rights needed, and updates itself after that: it checks for a new version and asks before downloading it.
+Download the installer for Windows from the [latest release](https://github.com/danszanto/Quillpass/releases/latest) and run it. It installs for your user only, with no admin rights needed, and updates itself after that: it checks for a new version and asks before downloading it. To remove it, uninstall Quillpass in Windows' Settings → Apps.
 
 macOS and Linux builds exist but are unsigned previews that haven't been tested on real machines yet.
 
 You need a GitHub account. Signing in uses GitHub's device sign-in: Quillpass shows a code, and you enter it on github.com.
+
+### "Windows protected your PC"
+
+Windows shows this warning because the installer isn't code-signed: certificates cost money every year, and Quillpass is free. To install anyway, choose **More info → Run anyway**.
+
+You don't have to take the installer on trust. From version 0.19.0, GitHub builds it from the source in this repository and records that. With the [GitHub CLI](https://cli.github.com), this shows which commit yours was built from, and fails if it was built anywhere else:
+
+```sh
+gh attestation verify Quillpass-Setup-<version>.exe --repo danszanto/Quillpass
+```
 
 ## Privacy and security
 

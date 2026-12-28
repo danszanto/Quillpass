@@ -7,7 +7,8 @@ import type { BrowserWindow } from 'electron'
 import {
   getStoredToken, clearToken, cancelPoll,
   requestDeviceCode, pollForToken,
-  fetchUser
+  fetchUser,
+  weakStorage
 } from './auth'
 import {
   listQuillpassRepos, deleteRepo,
@@ -131,6 +132,8 @@ export function registerIpcHandlers(win: BrowserWindow): void {
     )
     return { userCode: flow.user_code, verificationUri: flow.verification_uri }
   })
+
+  ipcMain.handle('auth:weak-storage', () => weakStorage())
 
   ipcMain.handle('auth:cancel', () => { cancelPoll() })
 

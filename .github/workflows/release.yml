@@ -1,0 +1,79 @@
+name: Release
+
+# Runs when a version tag (v1.2.3) is pushed to the public repository. Builds the Windows installer from that commit,
+# records where it was built (GitHub's build provenance), and puts it on a DRAFT release. Nobody gets it until the
+# draft is published by hand. The installer isn't code-signed.
+#
+# Every action is pinned to a commit, so nobody can change what runs here by moving a tag.
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+jobs:
+  build:
+    if: github.repository == 'danszanto/Quillpass'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false   # a release is built from a clean download
+      - name: The tag, package.json and CHANGELOG.md name the same version
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          test "$TAG" = "v$version"
+          test "$(grep -m1 '^## ' CHANGELOG.md | cut -d' ' -f2)" = "$version"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npx electron-builder --win --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'   # no signing certificate: build unsigned
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: |
+            release/Quillpass-Setup-*.exe
+            release/Quillpass-Setup-*.exe.blockmap
+            release/latest.yml
+          if-no-files-found: error
+          retention-days: 3
+
+  # Separate, so that the job that may write to the repository runs none of the npm packages.
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write       # the draft release
+      id-token: write       # build provenance
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: files
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: files/*.exe
+      - name: Draft the release
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk '/^## /{n++; next} n==1' CHANGELOG.md > notes.md
+          gh release create "$TAG" files/* --draft --verify-tag --title "${TAG#v}" --notes-file notes.md

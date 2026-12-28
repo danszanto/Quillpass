@@ -1,6 +1,6 @@
 {
   "name": "quillpass",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "author": "Daniel Szanto",
   "license": "MIT",
   "description": "GitHub-backed LaTeX editor for academic papers",
@@ -12,7 +12,6 @@
     "typecheck": "tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "test": "node scripts/run-checks.mjs",
     "build:win": "npm run build && electron-builder --win",
-    "release:win": "npm run build && electron-builder --win --publish always",
     "build:mac": "npm run build && electron-builder --mac",
     "build:linux": "npm run build && electron-builder --linux"
   },

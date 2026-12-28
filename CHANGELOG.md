@@ -2,6 +2,17 @@
 
 What's new in each Quillpass release (GitPaper up to 0.17), in plain terms.
 
+## 0.19.0 — 2026-12-27
+
+### New
+- **On Linux without a keyring, Quillpass says that your sign-in isn't protected.** Without one (such as GNOME Keyring or KWallet), the saved sign-in can't be properly encrypted. The sign-in screen and Settings → Account now say so, and what to do about it. Nothing changes on Windows and macOS.
+
+### Changed
+- **Installers are now built on GitHub, from the public source,** and you can check which commit one was built from (the README says how). Updates now come from the public Quillpass repository. This version still arrives the old way, and nothing changes in how you update.
+
+### Fixed
+- **Signing in on Linux without a keyring failed with "Network error",** although the network was fine. It now works, with the warning above. If a sign-in can't be saved for another reason, such as a locked keyring, Quillpass says that instead.
+
 ## 0.18.0 — 2026-12-27
 
 ### New
