@@ -5,9 +5,8 @@
 import { readdirSync, readFileSync, existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-// From Partner Center, Product identity (MICROSOFT-STORE.md). The Store refuses a package with any other values, so with
-// these stand-ins the package is only good for trying it on this computer.
-const IDENTITY = { identityName: 'Quillpass.Test', publisher: 'CN=Quillpass Test', publisherDisplayName: 'Quillpass Test' }
+// From Partner Center, Product identity. Not secret, and the Store refuses a package with any other values.
+const IDENTITY = { identityName: 'DanielSzanto.Quillpass', publisher: 'CN=32991E6F-8645-4CA6-BEA6-926BD1D86837', publisherDisplayName: 'Daniel Szanto' }
 
 // The Store wants four numbers, the first not 0 and the last 0: 0.19.2 is 1.19.2.0 there, and 1.0.0 will be 2.0.0.0.
 function storeVersion(version) {
@@ -40,7 +39,6 @@ if (process.argv.includes('--self-test')) {
 } else {
   process.env.ELECTRON_BUILDER_WINDOWS_KITS_PATH ??= sdkTools()
   const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
-  if (IDENTITY.identityName === 'Quillpass.Test') console.log('Stand-in identity: this package is for testing, the Store will refuse it.')
   const { build } = await import('electron-builder')
   await build({
     win: ['appx'], x64: true, publish: 'never',

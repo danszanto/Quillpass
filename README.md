@@ -18,7 +18,12 @@ Quillpass was called GitPaper up to version 0.17.
 
 ## Install
 
-Download the installer for Windows from the [latest release](https://github.com/danszanto/Quillpass/releases/latest) and run it. It installs for your user only, with no admin rights needed, and updates itself after that: it checks for a new version and asks before downloading it. To remove it, uninstall Quillpass in Windows' Settings → Apps.
+On Windows, there are two ways:
+
+- **[Get it from the Microsoft Store](https://apps.microsoft.com/detail/9NK2Q550XVQZ)** (recommended). Microsoft signs it, so Windows shows no warning, and the Store keeps it up to date. A new version can arrive there a few days later than here.
+- **Download the installer** from the [latest release](https://github.com/danszanto/Quillpass/releases/latest) and run it. It installs for your user only, with no admin rights needed, and updates itself after that: it checks for a new version and asks before downloading it.
+
+Choose one: the two keep their papers and sign-in separately. To remove either, uninstall Quillpass in Windows' Settings → Apps.
 
 macOS and Linux builds exist but are unsigned previews that haven't been tested on real machines yet.
 
@@ -26,7 +31,7 @@ You need a GitHub account for your own papers. To look around first, choose **Tr
 
 ### "Windows protected your PC"
 
-Windows shows this warning because the installer isn't code-signed: certificates cost money every year, and Quillpass is free. To install anyway, choose **More info → Run anyway**.
+Windows shows this warning for the downloaded installer because it isn't code-signed: certificates cost money every year, and Quillpass is free. The Microsoft Store version doesn't have this problem. To install anyway, choose **More info → Run anyway**.
 
 You don't have to take the installer on trust. From version 0.19.0, GitHub builds it from the source in this repository and records that. With the [GitHub CLI](https://cli.github.com), this shows which commit yours was built from, and fails if it was built anywhere else:
 
